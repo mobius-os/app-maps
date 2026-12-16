@@ -59,6 +59,20 @@ function EmptyState() {
   )
 }
 
+function LoadError({ onRetry }) {
+  return (
+    <main className="mb-empty" role="alert">
+      <div className="mb-empty-icon"><MapIcon width={28} height={28} /></div>
+      <p className="mb-kicker">Your map library</p>
+      <h1>Couldn’t open your maps.</h1>
+      <p>Your saved maps couldn’t be read just now. Check your connection, then try again.</p>
+      <button type="button" className="mb-primary" onClick={onRetry}>
+        Try again
+      </button>
+    </main>
+  )
+}
+
 function parseRecordDate(record) {
   const date = new Date(record.created_at)
   return Number.isNaN(date.getTime()) ? null : date
@@ -281,6 +295,7 @@ export default function App({ appId, token }) {
   const [maps, setMaps] = useState([])
   const [selectedMapId, setSelectedMapId] = useState('')
   const [status, setStatus] = useState('loading')
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [shareNotice, setShareNotice] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
   const [shareUrl, setShareUrl] = useState('')
@@ -338,7 +353,12 @@ export default function App({ appId, token }) {
     onError() {
       setStatus('error')
     },
-  }), [])
+  }), [loadAttempt])
+
+  const retryLoad = useCallback(() => {
+    setStatus('loading')
+    setLoadAttempt((attempt) => attempt + 1)
+  }, [])
 
   useEffect(() => {
     const onIntent = (event) => {
@@ -369,6 +389,15 @@ export default function App({ appId, token }) {
       <div className="mb-root">
         <style>{CSS}</style>
         <div className="mb-loading"><MapIcon width={26} height={26} /><span>Opening your maps…</span></div>
+      </div>
+    )
+  }
+
+  if (status === 'error' && !maps.length) {
+    return (
+      <div className="mb-root">
+        <style>{CSS}</style>
+        <LoadError onRetry={retryLoad} />
       </div>
     )
   }

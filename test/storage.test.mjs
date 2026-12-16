@@ -48,6 +48,35 @@ test('an older startup snapshot cannot undo a live library update', async t => {
   assert.deepEqual(lib.snapshots, [['new']])
 })
 
+test('a failed first subscription read does not hide the startup read', async t => {
+  const lib = library(t, async id => record(id))
+  lib.publish(null)
+  await tick()
+  lib.boot.resolve({ ids: ['saved'] })
+  await tick()
+  assert.deepEqual(lib.snapshots, [['saved']])
+})
+
+test('a live clear is not undone by stale startup data', async t => {
+  const lib = library(t, async id => record(id))
+  lib.publish({ ids: ['old'] })
+  await tick()
+  lib.publish({ ids: [] })
+  lib.boot.resolve({ ids: ['old'] })
+  await tick()
+  assert.deepEqual(lib.snapshots, [['old'], []])
+})
+
+test('a live removal after startup is not undone by stale startup data', async t => {
+  const lib = library(t, async id => record(id))
+  lib.publish({ ids: ['old'] })
+  await tick()
+  lib.publish(null)
+  lib.boot.resolve({ ids: ['old'] })
+  await tick()
+  assert.deepEqual(lib.snapshots, [['old'], []])
+})
+
 test('a late startup error is ignored after disposal', async t => {
   const lib = library(t, async id => record(id))
   lib.stop()
@@ -56,7 +85,7 @@ test('a late startup error is ignored after disposal', async t => {
   assert.deepEqual(lib.errors, [])
 })
 
-test('rapid replacements bound concurrent reads and abandon obsolete work', async t => {
+test('rapid replacements bound outstanding storage reads and abandon obsolete work', async t => {
   let active = 0
   let peak = 0
   const reads = []

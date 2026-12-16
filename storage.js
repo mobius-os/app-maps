@@ -1,5 +1,8 @@
 import { normalizeMapRecord } from './domain.js'
 
+// Bounds this subscription's outstanding storage.get() calls. On a warm cache
+// each get() answers from the mirror and leaves its own background revalidation
+// to the host, so this limits the app's read fan-out, not server requests.
 const MAX_READS = 4
 
 function newestFirst(a, b) {
@@ -11,6 +14,8 @@ export function subscribeToMapLibrary({ onMaps, onError }) {
   let disposed = false
   let current = null
   let readers = 0
+  let emissions = 0
+  let settled = false
 
   // Share the read limit across refreshes. When an index is replaced, each
   // reader finishes its in-flight request and picks up the newest index.
@@ -44,11 +49,20 @@ export function subscribeToMapLibrary({ onMaps, onError }) {
     while (readers < MAX_READS && current.next < ids.length) readRecords().catch(onError)
   }
 
-  const unsubscribe = storage.subscribe('maps/index.json', publishIndex)
-  // The explicit boot read is a fallback, never newer than a live emission.
+  // The subscription's first emission can be the host's own startup read,
+  // which resolves null when an uncached fetch fails. Treat that as unknown and
+  // let the explicit startup read settle it. Any other emission is the same
+  // startup state or a later update, so the startup read must not replace it.
+  // Maps' helper only ever writes the index, so a null first emission is not
+  // a live removal.
+  const unsubscribe = storage.subscribe('maps/index.json', index => {
+    if (++emissions === 1 && index == null) return
+    settled = true
+    publishIndex(index)
+  })
   storage.get('maps/index.json').then(
-    index => { if (!current) publishIndex(index) },
-    error => { if (!disposed && !current) onError(error) },
+    index => { if (!settled) publishIndex(index) },
+    error => { if (!disposed && !settled) onError(error) },
   )
 
   return () => {
