@@ -35,11 +35,27 @@ class TimezoneTests(unittest.TestCase):
             maps.cmd_timezone(SimpleNamespace(lat="0", lon="0"))
         return emit.call_args.args[0]["utc_offset"]
 
-    def test_missing_current_offset_does_not_invent_utc(self):
-        standard = {"hours": 5, "minutes": 45}
+    @staticmethod
+    def offset(seconds):
+        # TimeAPI.io's shape: signed total seconds, no hours or minutes fields.
+        return {"seconds": seconds, "milliseconds": seconds * 1000,
+                "ticks": seconds * 10_000_000, "nanoseconds": seconds * 1_000_000_000}
+
+    def test_provider_offsets_in_total_seconds_keep_their_sign_and_fraction(self):
+        cases = {20700: "+05:45", -12600: "-03:30", -34200: "-09:30",
+                 3600: "+01:00", 0: "+00:00", -1172: "-00:19:32"}
+        for seconds, expected in cases.items():
+            with self.subTest(seconds=seconds):
+                self.assertEqual(self.lookup(currentUtcOffset=self.offset(seconds)), expected)
+
+    def test_falls_back_to_standard_offset_and_keeps_zero_current(self):
+        standard = self.offset(20700)
         self.assertEqual(self.lookup(standardUtcOffset=standard), "+05:45")
-        self.assertIsNone(self.lookup())
-        self.assertEqual(self.lookup(currentUtcOffset={"hours": 0},
+        self.assertEqual(self.lookup(currentUtcOffset={}, standardUtcOffset=standard),
+                         "+05:45")
+        self.assertEqual(self.lookup(currentUtcOffset=self.offset(0),
                                      standardUtcOffset=standard), "+00:00")
-        self.assertEqual(self.lookup(currentUtcOffset={"hours": -3, "minutes": -30}),
-                         "-03:30")
+
+    def test_missing_offsets_do_not_invent_utc(self):
+        self.assertIsNone(self.lookup())
+        self.assertIsNone(self.lookup(currentUtcOffset=None, standardUtcOffset={}))

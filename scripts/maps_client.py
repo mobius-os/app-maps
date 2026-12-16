@@ -899,6 +899,15 @@ def cmd_directions(args):
 # Command: timezone
 # ---------------------------------------------------------------------------
 
+def format_utc_offset(total_seconds):
+    """Format signed seconds east of UTC as ±HH:MM, adding :SS when nonzero."""
+    sign = "-" if total_seconds < 0 else "+"
+    minutes, seconds = divmod(abs(total_seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    text = f"{sign}{hours:02d}:{minutes:02d}"
+    return f"{text}:{seconds:02d}" if seconds else text
+
+
 def cmd_timezone(args):
     """
     Get timezone information for a lat/lon coordinate.
@@ -930,18 +939,13 @@ def cmd_timezone(args):
         if isinstance(tz_data, dict):
             timezone_str = tz_data.get("timeZone")
             current_time = tz_data.get("currentLocalTime")
+            # TimeAPI.io gives each offset as signed total seconds.
             for key in ("currentUtcOffset", "standardUtcOffset"):
                 offset = tz_data.get(key)
-                if not isinstance(offset, dict) or "hours" not in offset:
-                    continue
-                hours = offset["hours"]
-                minutes = offset.get("minutes", 0)
-                seconds = offset.get("seconds", 0)
-                sign = "-" if (hours or minutes or seconds) < 0 else "+"
-                utc_offset = f"{sign}{abs(hours):02d}:{abs(minutes):02d}"
-                if seconds:
-                    utc_offset += f":{abs(seconds):02d}"
-                break
+                seconds = offset.get("seconds") if isinstance(offset, dict) else None
+                if isinstance(seconds, int) and not isinstance(seconds, bool):
+                    utc_offset = format_utc_offset(seconds)
+                    break
             timezone_src = "timeapi.io"
     except (RuntimeError, KeyError, TypeError):
         pass  # API may be down; continue to fallback
