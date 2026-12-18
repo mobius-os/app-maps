@@ -30,6 +30,7 @@ import urllib.request
 
 USER_AGENT = "MobiusMaps/0.1 (https://github.com/mobius-os/app-maps)"
 DATA_SOURCE = "OpenStreetMap/Nominatim"
+EARTH_RADIUS_M = 6_371_000
 
 NOMINATIM_SEARCH  = "https://nominatim.openstreetmap.org/search"
 NOMINATIM_REVERSE = "https://nominatim.openstreetmap.org/reverse"
@@ -299,14 +300,15 @@ def overpass_query(query):
 
 def haversine_m(lat1, lon1, lat2, lon2):
     """Return distance in metres between two lat/lon points (Haversine)."""
-    R = 6_371_000  # Earth mean radius in metres
     phi1 = math.radians(lat1)
     phi2 = math.radians(lat2)
     dphi = math.radians(lat2 - lat1)
     dlam = math.radians(lon2 - lon1)
     a = (math.sin(dphi / 2) ** 2
          + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2)
-    return 2 * R * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    # At antipodes floating-point rounding can put a just above one.
+    a = min(1.0, a)
+    return 2 * EARTH_RADIUS_M * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 # ---------------------------------------------------------------------------
@@ -897,6 +899,15 @@ def cmd_directions(args):
 # Command: timezone
 # ---------------------------------------------------------------------------
 
+def format_utc_offset(total_seconds):
+    """Format signed seconds east of UTC as ±HH:MM, adding :SS when nonzero."""
+    sign = "-" if total_seconds < 0 else "+"
+    minutes, seconds = divmod(abs(total_seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    text = f"{sign}{hours:02d}:{minutes:02d}"
+    return f"{text}:{seconds:02d}" if seconds else text
+
+
 def cmd_timezone(args):
     """
     Get timezone information for a lat/lon coordinate.
@@ -928,26 +939,13 @@ def cmd_timezone(args):
         if isinstance(tz_data, dict):
             timezone_str = tz_data.get("timeZone")
             current_time = tz_data.get("currentLocalTime")
-            # Build utc_offset from currentUtcOffset if available
-            offset_info = tz_data.get("currentUtcOffset", {})
-            if isinstance(offset_info, dict):
-                oh = offset_info.get("hours", 0)
-                om = abs(offset_info.get("minutes", 0))
-                os_ = offset_info.get("seconds", 0)
-                sign = "+" if oh >= 0 else "-"
-                utc_offset = f"{sign}{abs(oh):02d}:{om:02d}"
-                if os_:
-                    utc_offset = f"{utc_offset}:{os_:02d}"
-            elif tz_data.get("standardUtcOffset"):
-                offset_info2 = tz_data["standardUtcOffset"]
-                if isinstance(offset_info2, dict):
-                    oh = offset_info2.get("hours", 0)
-                    om = abs(offset_info2.get("minutes", 0))
-                    os_ = offset_info2.get("seconds", 0)
-                    sign = "+" if oh >= 0 else "-"
-                    utc_offset = f"{sign}{abs(oh):02d}:{om:02d}"
-                    if os_:
-                        utc_offset = f"{utc_offset}:{os_:02d}"
+            # TimeAPI.io gives each offset as signed total seconds.
+            for key in ("currentUtcOffset", "standardUtcOffset"):
+                offset = tz_data.get(key)
+                seconds = offset.get("seconds") if isinstance(offset, dict) else None
+                if isinstance(seconds, int) and not isinstance(seconds, bool):
+                    utc_offset = format_utc_offset(seconds)
+                    break
             timezone_src = "timeapi.io"
     except (RuntimeError, KeyError, TypeError):
         pass  # API may be down; continue to fallback
@@ -1060,10 +1058,14 @@ def cmd_area(args):
     max_lon = float(bb[3])
 
     # Approximate area in km² using the bounding box
-    # Width in km at the average latitude
+    # Follow the parallel across the box. A great-circle distance takes
+    # the shorter route outside boxes wider than 180 degrees.
     avg_lat = (min_lat + max_lat) / 2
     height_km = haversine_m(min_lat, min_lon, max_lat, min_lon) / 1000
-    width_km  = haversine_m(avg_lat, min_lon, avg_lat, max_lon) / 1000
+    span = max_lon - min_lon
+    if span < 0:
+        span += 360
+    width_km = EARTH_RADIUS_M * math.cos(math.radians(avg_lat)) * math.radians(span) / 1000
     approx_area_km2 = round(height_km * width_km, 3)
 
     print_json({
