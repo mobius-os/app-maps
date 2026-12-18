@@ -1,45 +1,73 @@
 import { normalizeMapRecord } from './domain.js'
 
-async function loadRecords(index) {
-  const ids = Array.isArray(index?.ids) ? index.ids : []
-  const settled = await Promise.allSettled(
-    ids.map((id) => window.mobius.storage.get(`maps/${id}.json`)),
-  )
-  return settled
-    .filter((result) => result.status === 'fulfilled')
-    .map((result) => normalizeMapRecord(result.value))
-    .filter(Boolean)
-    .sort((a, b) => {
-      const right = Date.parse(b.created_at || '')
-      const left = Date.parse(a.created_at || '')
-      return (Number.isFinite(right) ? right : 0) - (Number.isFinite(left) ? left : 0)
-    })
+// Bounds this subscription's outstanding storage.get() calls. On a warm cache
+// each get() answers from the mirror and leaves its own background revalidation
+// to the host, so this limits the app's read fan-out, not server requests.
+const MAX_READS = 4
+
+function newestFirst(a, b) {
+  return (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0)
 }
 
 export function subscribeToMapLibrary({ onMaps, onError }) {
+  const storage = window.mobius.storage
   let disposed = false
-  let loadSequence = 0
+  let current = null
+  let readers = 0
+  let emissions = 0
+  let settled = false
 
-  const publishIndex = async (index) => {
-    const sequence = ++loadSequence
+  // Share the read limit across refreshes. When an index is replaced, each
+  // reader finishes its in-flight request and picks up the newest index.
+  async function readRecords() {
+    readers++
     try {
-      const records = await loadRecords(index)
-      if (!disposed && sequence === loadSequence) onMaps(records)
-    } catch (error) {
-      if (!disposed && sequence === loadSequence) onError(error)
+      while (current && current.next < current.ids.length) {
+        const job = current
+        const slot = job.next++
+        try {
+          const value = await storage.get(`maps/${job.ids[slot]}.json`)
+          job.records[slot] = normalizeMapRecord(value)
+        } catch {
+          // A single unavailable map must not hide the rest of the library.
+        }
+        job.remaining--
+        if (job === current && !job.remaining) {
+          onMaps(job.records.filter(Boolean).sort(newestFirst))
+        }
+      }
+    } finally {
+      readers--
     }
   }
 
-  // Subscribe owns live agent-written updates, while the explicit read removes
-  // any dependency on the cache subscription's first-emission timing at boot.
-  const unsubscribe = window.mobius.storage.subscribe(
-    'maps/index.json',
-    publishIndex,
+  function publishIndex(index) {
+    if (disposed) return
+    const ids = Array.isArray(index?.ids) ? index.ids : []
+    current = { ids, next: 0, remaining: ids.length, records: [] }
+    if (!ids.length) return onMaps([])
+    while (readers < MAX_READS && current.next < ids.length) readRecords().catch(onError)
+  }
+
+  // The subscription's first emission can be the host's own startup read,
+  // which resolves null when an uncached fetch fails. Treat that as unknown and
+  // let the explicit startup read settle it. Any other emission is the same
+  // startup state or a later update, so the startup read must not replace it.
+  // Maps' helper only ever writes the index, so a null first emission is not
+  // a live removal.
+  const unsubscribe = storage.subscribe('maps/index.json', index => {
+    if (++emissions === 1 && index == null) return
+    settled = true
+    publishIndex(index)
+  })
+  storage.get('maps/index.json').then(
+    index => { if (!settled) publishIndex(index) },
+    error => { if (!disposed && !settled) onError(error) },
   )
-  window.mobius.storage.get('maps/index.json').then(publishIndex).catch(onError)
 
   return () => {
     disposed = true
+    current = null
     unsubscribe?.()
   }
 }
