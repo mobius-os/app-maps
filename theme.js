@@ -96,9 +96,12 @@ export const CSS = `
     justify-content: space-between;
     gap: 18px;
   }
+  /* Icon-only buttons: a 36px visible box inside a 44px hit area. */
+  .mb-share-close, .mb-share-url button { position: relative; }
+  .mb-share-close::after, .mb-share-url button::after { content: ''; position: absolute; inset: -4px; }
   .mb-share-close {
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     display: grid;
     place-items: center;
     flex: none;
@@ -141,8 +144,8 @@ export const CSS = `
   .mb-share-url input {
     min-width: 0;
     flex: 1;
-    min-height: 44px;
-    padding: 10px;
+    min-height: 36px;
+    padding: 6px 10px;
     border: 0;
     border-radius: 8px;
     outline: none;
@@ -153,8 +156,8 @@ export const CSS = `
   .mb-share-url:focus-within {
     border-color: var(--focus-edge, color-mix(in srgb, var(--text) 40%, var(--border))); box-shadow: 0 0 0 1px var(--focus-edge, color-mix(in srgb, var(--text) 40%, var(--border))); }
   .mb-share-url button {
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     display: grid;
     place-items: center;
     flex: none;
@@ -168,31 +171,31 @@ export const CSS = `
   @media (hover: hover) { .mb-share-url button:hover:not(:disabled) { background: var(--hover-wash, color-mix(in srgb, var(--text) 6%, transparent)); } }
   .mb-share-url button:disabled { opacity: .5; cursor: default; }
   .mb-share-sheet-actions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 8px;
     margin-top: 18px;
   }
-  .mb-share-sheet-actions > * { width: 100%; min-width: 0; }
   .mb-share-maintenance {
-    min-height: 44px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
+    justify-content: flex-end;
+    gap: 8px;
     margin-top: 8px;
-    color: var(--muted);
-    font-size: 12px;
   }
+  /* Quiet text buttons at the card action size. */
   .mb-share-maintenance button {
-    min-height: 44px;
-    padding: 8px;
-    border: 0;
-    border-radius: 8px;
+    position: relative;
+    min-height: var(--card-action-height, 36px);
+    padding: 0 var(--card-action-pad, 16px);
+    border: 1px solid transparent;
+    border-radius: var(--card-action-radius, 9px);
     color: var(--muted);
     background: transparent;
-    font-size: 12px;
-    font-weight: 700;
+    font: 600 var(--card-action-font, 14px)/1.2 var(--font);
+    white-space: nowrap;
     cursor: pointer;
   }
   .mb-share-maintenance button.is-danger { color: var(--danger-text, var(--danger)); }
@@ -369,29 +372,32 @@ export const CSS = `
     font-size: 8px;
   }
 
+  /* Möbius's card action size (the question block's Submit): 36px, natural
+     width, never full width; a coarse pointer gets a 44px touch band. */
   .mb-primary, .mb-secondary {
-    min-height: 46px;
+    position: relative;
+    width: fit-content;
+    min-height: var(--card-action-height, 36px);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    padding: 10px 16px;
-    border: 0;
-    border-radius: 10px;
+    gap: 6px;
+    padding: 0 var(--card-action-pad, 16px);
+    border: 1px solid var(--btn-edge, color-mix(in srgb, var(--text) 12%, transparent));
+    border-radius: var(--card-action-radius, 9px);
     color: var(--text);
-    font-size: 14px;
+    background: var(--btn-fill, var(--surface-2));
+    font: 600 var(--card-action-font, 14px)/1.2 var(--font);
+    white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
   }
-  .mb-primary {
-    font-weight: 700;
-    background: var(--btn-fill, var(--surface-2));
-    box-shadow: inset 0 0 0 1px var(--btn-edge, color-mix(in srgb, var(--text) 12%, transparent));
-  }
   .mb-secondary {
-    font-weight: 500;
+    border-color: var(--border);
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  @media (any-pointer: coarse) {
+    .mb-primary::after, .mb-secondary::after, .mb-share-maintenance button::after { content: ''; position: absolute; inset: -5px 0; }
   }
   @media (hover: hover) {
     .mb-primary:hover:not(:disabled) { background: var(--btn-fill-hover, color-mix(in srgb, var(--surface-2) 88%, var(--text))); }

@@ -123,7 +123,6 @@ export function ShareSheet({ open, record, url, busy, onClose, onPublish, onCopy
             <button type="button" onClick={onPublish} disabled={Boolean(busy)}>
               {busy === 'publish' ? 'Updating…' : 'Update map & preview'}
             </button>
-            <span aria-hidden="true">·</span>
             <button type="button" className="is-danger" onClick={onStop} disabled={Boolean(busy)}>
               {busy === 'stop' ? 'Stopping…' : 'Stop sharing'}
             </button>
