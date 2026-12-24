@@ -46,5 +46,30 @@
     "maps-app.md",
     "scripts/add_map.py",
     "scripts/maps_client.py"
-  ]
+  ],
+  "store": {
+    "category": "travel",
+    "tagline": "Turn place ideas into maps you can keep.",
+    "description": "Visualise and keep maps created in Möbius, with a location skill and links back to their source conversations.",
+    "keywords": [
+      "maps",
+      "locations",
+      "places",
+      "recommendations",
+      "restaurants",
+      "coworking",
+      "geocoding",
+      "openstreetmap",
+      "saved places",
+      "interactive maps"
+    ],
+    "hero": "static/store/maps-hero.webp",
+    "screenshots": [
+      {
+        "src": "static/store/maps-screen.webp",
+        "alt": "Standalone Maps app screen",
+        "label": "Keep useful places together in visual, reusable maps."
+      }
+    ]
+  }
 }
