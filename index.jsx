@@ -66,7 +66,7 @@ function LoadError({ onRetry }) {
       <p className="mb-kicker">Your map library</p>
       <h1>Couldn’t open your maps.</h1>
       <p>Your saved maps couldn’t be read just now. Check your connection, then try again.</p>
-      <button type="button" className="mb-primary" onClick={onRetry}>
+      <button type="button" className="mb-secondary" onClick={onRetry}>
         Try again
       </button>
     </main>
