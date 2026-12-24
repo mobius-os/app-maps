@@ -59,7 +59,9 @@
       "restaurants",
       "coworking",
       "geocoding",
-      "openstreetmap"
+      "openstreetmap",
+      "saved places",
+      "interactive maps"
     ],
     "hero": "static/store/maps-hero.webp",
     "screenshots": [
