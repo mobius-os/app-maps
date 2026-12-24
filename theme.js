@@ -5,8 +5,6 @@ export const CSS = `
 
   .mb-root {
     --mb-ink: #18322d;
-    --mb-forest: #234f45;
-    --mb-mint: #dff3e8;
     --mb-coral: #f4745f;
     --mb-sand: #f4efe5;
     min-height: 100%;
@@ -23,10 +21,12 @@ export const CSS = `
     overflow-x: hidden;
     overflow-y: auto;
   }
+  .mb-detail, .mb-library-scroll, .mb-share-sheet { scrollbar-width: none; }
+  .mb-detail::-webkit-scrollbar, .mb-library-scroll::-webkit-scrollbar, .mb-share-sheet::-webkit-scrollbar { display: none; }
   .mb-kicker {
     margin: 0;
-    color: var(--accent);
-    font-size: 11px;
+    color: var(--text);
+    font-size: 12px;
     line-height: 1.2;
     font-weight: 800;
     letter-spacing: .14em;
@@ -39,7 +39,7 @@ export const CSS = `
     z-index: 200;
     max-width: calc(100% - 32px);
     padding: 10px 14px;
-    border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+    border: 1px solid var(--border);
     border-radius: 999px;
     color: var(--text);
     background: color-mix(in srgb, var(--surface) 94%, transparent);
@@ -104,13 +104,13 @@ export const CSS = `
     flex: none;
     margin-top: -2px;
     padding: 0;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 10px;
     color: var(--muted);
-    background: var(--surface-2);
+    background: transparent;
     cursor: pointer;
   }
-  .mb-share-close:hover { color: var(--text); border-color: var(--accent); }
+  @media (hover: hover) { .mb-share-close:hover:not(:disabled) { color: var(--text); background: var(--hover-wash, color-mix(in srgb, var(--text) 6%, transparent)); } }
   .mb-share-close:disabled { opacity: .5; cursor: default; }
   .mb-share-preview {
     width: 100%;
@@ -121,7 +121,6 @@ export const CSS = `
     border: 1px solid var(--border);
     border-radius: 14px;
     background: var(--surface-2);
-    box-shadow: 0 12px 28px color-mix(in srgb, #000 16%, transparent);
   }
   .mb-share-sheet-body {
     margin: 0 0 16px;
@@ -152,9 +151,7 @@ export const CSS = `
     font: 16px/1.5 var(--font);
   }
   .mb-share-url:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
+    border-color: var(--focus-edge, color-mix(in srgb, var(--text) 40%, var(--border))); box-shadow: 0 0 0 1px var(--focus-edge, color-mix(in srgb, var(--text) 40%, var(--border))); }
   .mb-share-url button {
     width: 44px;
     height: 44px;
@@ -168,7 +165,7 @@ export const CSS = `
     background: var(--surface);
     cursor: pointer;
   }
-  .mb-share-url button:hover { border-color: var(--accent); }
+  @media (hover: hover) { .mb-share-url button:hover:not(:disabled) { background: var(--hover-wash, color-mix(in srgb, var(--text) 6%, transparent)); } }
   .mb-share-url button:disabled { opacity: .5; cursor: default; }
   .mb-share-sheet-actions {
     display: grid;
@@ -198,13 +195,13 @@ export const CSS = `
     font-weight: 700;
     cursor: pointer;
   }
-  .mb-share-maintenance button:hover {
-    color: var(--text);
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-  }
-  .mb-share-maintenance button.is-danger { color: var(--danger); }
-  .mb-share-maintenance button.is-danger:hover {
-    background: color-mix(in srgb, var(--danger) 8%, transparent);
+  .mb-share-maintenance button.is-danger { color: var(--danger-text, var(--danger)); }
+  @media (hover: hover) {
+    .mb-share-maintenance button:hover:not(:disabled) { color: var(--text); background: var(--hover-wash, color-mix(in srgb, var(--text) 6%, transparent)); }
+    .mb-share-maintenance button.is-danger:hover:not(:disabled) {
+      color: var(--danger-text, var(--danger));
+      background: color-mix(in srgb, var(--danger) 8%, transparent);
+    }
   }
   .mb-share-maintenance button:disabled { opacity: .5; cursor: default; }
 
@@ -244,7 +241,7 @@ export const CSS = `
   }
   .mb-library-mark img { width: 100%; height: 100%; object-fit: contain; }
   .mb-library-mark-fallback { width: 44px; height: 44px; place-items: center; border-radius: 11px;
-    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 750; }
+    background: var(--surface-2, var(--surface)); color: var(--text); font-weight: 750; }
   .mb-library-header h1 {
     margin: 0;
     color: var(--text);
@@ -277,10 +274,9 @@ export const CSS = `
     gap: 12px;
     margin: 0 0 20px;
     padding: 12px;
-    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
     border-radius: 14px;
     color: var(--text);
-    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+    background: var(--surface);
   }
   .mb-skill-note-icon {
     width: 36px;
@@ -293,7 +289,7 @@ export const CSS = `
   .mb-skill-note div > span {
     margin-top: 3px;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.45;
   }
 
@@ -307,7 +303,7 @@ export const CSS = `
   .mb-date-group h2 {
     margin: 0 0 9px;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 850;
     letter-spacing: .09em;
     text-transform: uppercase;
@@ -379,27 +375,33 @@ export const CSS = `
     align-items: center;
     justify-content: center;
     gap: 7px;
-    border-radius: 13px;
-    font-size: 12px;
-    font-weight: 800;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 14px;
     text-decoration: none;
     cursor: pointer;
   }
   .mb-primary {
-    border: 1px solid var(--mb-forest);
-    color: var(--accent-fg);
-    background: var(--mb-forest);
+    font-weight: 700;
+    background: var(--btn-fill, var(--surface-2));
+    box-shadow: inset 0 0 0 1px var(--btn-edge, color-mix(in srgb, var(--text) 12%, transparent));
   }
   .mb-secondary {
-    border: 1px solid var(--border);
-    color: var(--text);
-    background: var(--surface-2);
+    font-weight: 500;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  @media (hover: hover) {
+    .mb-primary:hover:not(:disabled) { background: var(--btn-fill-hover, color-mix(in srgb, var(--surface-2) 88%, var(--text))); }
+    .mb-secondary:hover:not(:disabled) { background: var(--hover-wash, color-mix(in srgb, var(--text) 6%, transparent)); }
   }
   .mb-primary:focus-visible, .mb-secondary:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--accent) 44%, transparent);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
-  .mb-secondary:disabled { opacity: .5; cursor: default; }
+  .mb-primary:disabled, .mb-secondary:disabled { opacity: .5; cursor: default; }
   .mb-map-card {
     position: relative;
     width: 100%;
@@ -418,9 +420,8 @@ export const CSS = `
     content-visibility: auto;
     contain-intrinsic-size: auto 250px;
   }
-  .mb-map-card:hover {
-    border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-    background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  @media (hover: hover) {
+    .mb-map-card:hover { border-color: color-mix(in srgb, var(--text) 22%, var(--border)); }
   }
   .mb-map-card-copy {
     display: block;
@@ -439,7 +440,7 @@ export const CSS = `
     color: var(--muted);
     font-size: 12px;
   }
-  .mb-map-card-copy small { margin-top: 6px; color: var(--muted); font-size: 10px; }
+  .mb-map-card-copy small { margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.4; white-space: normal; }
   .mb-map-card > svg {
     position: absolute;
     right: 14px;
@@ -463,8 +464,8 @@ export const CSS = `
     place-items: center;
     margin-bottom: 18px;
     border-radius: 19px;
-    color: var(--mb-forest);
-    background: var(--mb-mint);
+    color: var(--text);
+    background: var(--surface-2, var(--surface));
     transform: rotate(-4deg);
   }
   .mb-empty h1 { margin: 6px 0 10px; font-size: 34px; letter-spacing: -.045em; }
@@ -486,7 +487,6 @@ export const CSS = `
     .mb-map-history { gap: 22px; }
     .mb-map-card { min-height: 246px; }
     .mb-card-preview { height: 148px; }
-    .mb-map-card-copy > span { font-size: 11px; }
     .mb-share-scrim { padding: 0; }
     .mb-share-sheet { border-right: 0; border-bottom: 0; border-left: 0; }
   }
